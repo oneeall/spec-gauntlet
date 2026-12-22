@@ -1,0 +1,16 @@
+{
+  "name": "spec-gauntlet",
+  "version": "2.0.0",
+  "description": "Multi-stack 5-stage agent verification gauntlet (Spec -> Coder -> Cleaner -> Hardener -> QA) with zero-dep CLI, Flutter/FastAPI/TS adapters, and Antigravity/DeepSeek DSH skills.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "spec-gauntlet": "./bin/spec-gauntlet.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan": "node ./bin/spec-gauntlet.mjs scan"
+  }
+}

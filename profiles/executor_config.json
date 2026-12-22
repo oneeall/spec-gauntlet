@@ -1,0 +1,90 @@
+{
+  "activeProfile": "google_ai_pro",
+  "profiles": {
+    "google_ai_pro": {
+      "description": "Maximizes Google AI Pro subscription using 3-tier Antigravity subagents: Neon (Medium) orchestrator, Hydrogen fast workers, and user-confirmed escalation to Neon (High).",
+      "transport": "antigravity_subagent",
+      "roles": {
+        "orchestrator": {
+          "model": "Gemini 4 Neon (Medium)",
+          "subagentTier": "pro",
+          "gates": [1, 5]
+        },
+        "reviewer": {
+          "model": "Gemini 4 Neon (High)",
+          "subagentTier": "pro",
+          "gates": [3, 4],
+          "invokeOn": "user_confirmed_escalation"
+        },
+        "implementer": {
+          "model": "Gemini 4 Hydrogen",
+          "subagentTier": "flash",
+          "gates": [2]
+        },
+        "cleaner_hardener": {
+          "model": "Gemini 4 Hydrogen",
+          "subagentTier": "flash",
+          "gates": [3, 4]
+        }
+      },
+      "parallelWorkers": true,
+      "cleanGateAutoFixFirst": true,
+      "escalationAfterFailures": 2
+    },
+    "deepseek_dsh": {
+      "description": "DeepSeek DSH profile pairing a deep reasoning orchestrator/reviewer with fast scoped coding stages and user-confirmed escalation.",
+      "transport": "deepseek_dsh_agent",
+      "roles": {
+        "orchestrator": {
+          "model": "DeepSeek Reasoner",
+          "gates": [1, 5]
+        },
+        "reviewer": {
+          "model": "DeepSeek Reasoner",
+          "gates": [3, 4],
+          "invokeOn": "user_confirmed_escalation"
+        },
+        "implementer": {
+          "model": "DeepSeek Chat / Coder",
+          "gates": [2]
+        },
+        "cleaner_hardener": {
+          "model": "DeepSeek Chat / Coder",
+          "gates": [3, 4]
+        }
+      },
+      "parallelWorkers": false,
+      "cleanGateAutoFixFirst": true,
+      "escalationAfterFailures": 2
+    },
+    "local_ollama": {
+      "description": "Hybrid cloud architect + zero-cloud-quota local Gemma executor via Ollama MCP bridge.",
+      "transport": "mcp_ollama",
+      "mcpServer": "ollama-gemma",
+      "ollamaHost": "http://127.0.0.1:11434",
+      "ollamaModel": "gemma3:12b",
+      "roles": {
+        "orchestrator": {
+          "model": "Gemini 4 Neon (Medium)",
+          "gates": [1, 5]
+        },
+        "reviewer": {
+          "model": "Gemini 4 Neon (High)",
+          "gates": [3, 4],
+          "invokeOn": "user_confirmed_escalation"
+        },
+        "implementer": {
+          "model": "ollama:gemma3:12b",
+          "gates": [2, 3, 4]
+        },
+        "cleaner_hardener": {
+          "model": "ollama:gemma3:12b",
+          "gates": [3, 4]
+        }
+      },
+      "parallelWorkers": false,
+      "cleanGateAutoFixFirst": true,
+      "escalationAfterFailures": 2
+    }
+  }
+}
