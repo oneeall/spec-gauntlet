@@ -1,101 +1,84 @@
 ---
 name: spec-gauntlet
-description: Run the five-stage "agent gauntlet" development pipeline (Spec Writer, Coder, Cleaner, Hardener, QA) with a deterministic machine-checkable gate at the end of every stage, based on Robert C. Martin (Uncle Bob)'s spec-driven AI workflow. Use whenever the user asks to build or add a feature, create a new module or app, says "use the gauntlet", "spec gauntlet", "uncle bob workflow", "spec-driven", wants disciplined AI-agent development, or asks how to structure feature work with AI — even for small features where tests matter.
-license: Adapted from the public conversation "LIVE: Uncle Bob on Software Fundamentals in the Age of AI" (Matt Pocock, 2026)
+description: Run the five-stage "agent gauntlet" development pipeline (Spec Writer, Coder, Cleaner, Hardener, QA) with deterministic machine-checkable gates via the `spec-gauntlet` CLI across Flutter/Dart, FastAPI/Python, TypeScript/JS, Android/JVM, Go, and Rust. Includes first-time project scanning & onboarding, Hybrid Gherkin + optional `# @scope:` contracts, built-in CRAP complexity, mutation testing, and multi-agent profile routing (Google AI Pro, DeepSeek DSH, Local Ollama).
+license: Adapted from "LIVE: Uncle Bob on Software Fundamentals in the Age of AI" (Matt Pocock, 2026)
 ---
 
-# Uncle Bob's Agent Gauntlet
+# `spec-gauntlet` v2 — Multi-Stack Agent Gauntlet
 
-Turn requirements into verified code through five single-purpose stages. Each stage ends in a **gate** — an objective, machine-checkable result. If a gate fails, fix the work in that stage; never carry a failure forward and never compensate with longer instructions.
+Turn requirements into production-verified code through five single-purpose stages. Every stage ends in a **deterministic machine gate** enforced by the `spec-gauntlet` CLI. If a gate fails, fix the work in that stage—never carry a failure forward and never compensate with longer prompts.
 
-The division of labor: **the human writes specifications, the agent writes code, gates enforce quality.** Your job is to run the pipeline and be judged by the gates — not to be steered by long prompts.
+**Division of labor:** the human owns specs and architecture; ephemeral agents write code; machine gates enforce quality.
 
-## When to run this
+---
 
-- A new feature, module, screen, API, or app.
-- A bug fix that deserves a regression test (Stage 1 becomes "write a failing scenario that reproduces the bug").
-- Skip it for throwaway scripts, config tweaks, or one-line cosmetic changes — the gauntlet costs more than it protects there.
+## Stage 0 — First-Time Project Scan & Onboarding (Run Once per Repo)
 
-If the user hasn't given you a written requirement, ask for one short paragraph of intent, then start Stage 1 yourself.
-
-## The two rules that make it work
-
-1. **The spec is the contract, not the prompt.** Intent is frozen into executable form (Gherkin `Given/When/Then`) before any production code exists. Every later disagreement is settled by running a test, not by re-reading a conversation.
-2. **Keep every stage's context minimal.** Long prompts fail silently ("lost in the middle" — models under-weight instructions buried mid-prompt). Each stage receives only the artifacts it needs: the spec for the coder, the diff for the cleaner, the suite for the hardener. Prefer dispatching a stage to a fresh subagent with a short, artifact-focused prompt over accumulating one long session.
-
-## Pipeline overview
-
-| Stage | Role | Ends when (gate) |
-|---|---|---|
-| 1. Spec Writer | requirements → Gherkin acceptance tests + QA script | Scenarios exist, are concrete and runnable-intent, user confirms they capture intent |
-| 2. Coder | implementation + unit tests, function by function | All unit tests green |
-| 3. Cleaner | CRAP/complexity analysis + code review pass | Complexity capped, review comments resolved |
-| 4. Hardener | mutation testing | Mutation score at or above threshold (mutants killed) |
-| 5. QA | end-to-end run of the QA script / UI tests | End-to-end pass on the assembled system |
-
-## Stage 1 — Spec Writer
-
-Goal: turn ambiguous requirements into concrete, verifiable tests.
-
-1. Read the requirement. Interrogate it: what is the happy path, the edge cases, the failure modes?
-2. Write Gherkin features under `specs/` (or `docs/specs/`), one `.feature` file per capability:
-
-   ```gherkin
-   Feature: Password reset
-     Rule: reset links expire after 15 minutes
-     Scenario: Expired link is rejected
-       Given a reset link generated 16 minutes ago
-       When the user opens the link
-       Then they see "link expired" and can request a new one
+If `.agents/spec-gauntlet.json` does **not** exist in the project yet:
+1. Run `spec-gauntlet scan` to inspect the repository automatically (framework, language, state-management/ORM packages, and installed lint/complexity/mutation tools).
+2. Present the scan findings concisely to the user and ask 3 quick onboarding questions:
+   - **Project type:** Is this an owned/main repo (okay to add dev dependencies like `mutation_test` / `mutmut` / `stryker`), or a freelance/client repo where `pubspec.yaml`/`pyproject.toml`/`package.json` should stay untouched?
+   - **Architecture conventions:** Confirm layer boundaries (e.g., Flutter MVVM `lib/domain/`, `lib/data/`, `lib/ui/features/`; FastAPI `app/routers/`, `app/services/`, `app/models/`).
+   - **Recommended Hardening Mode:** Recommend the best Stage 4 option based on the scan (`mutation` with the detected stack's library vs. client-safe `coverage_plus_audit` using built-in CRAP + >=90% coverage + logged branch-inversion audit).
+3. Once confirmed, run:
+   ```bash
+   spec-gauntlet init --stack <detected> --mode <mutation|coverage_plus_audit> --profile <google_ai_pro|deepseek_dsh|local_ollama>
    ```
 
-3. Write a **QA script** (`specs/FEATURE.qa.md`): the ordered manual/UI procedure a human or UI driver would run against the assembled system, with expected observations per step.
-4. Gate: every scenario names concrete inputs and observable outcomes (no "works correctly"), and the user agrees the scenarios are the intent. Ask for confirmation explicitly — this is the one gate only a human can close.
+---
 
-If Gherkin specs for this feature already exist, verify they still match the request and skip to Stage 2.
+## The Two Rules That Make It Work
 
-## Stage 2 — Coder
+1. **The spec is the contract, not the prompt.** Intent is frozen into Gherkin (`specs/<feature>.feature`) + a QA script (`specs/<feature>.qa.md`) before production code exists. On existing or freelance repos, add `# @scope: <glob-or-file>` comment headers at the top of `.feature` to lock allowed file edits; omit `# @scope:` on greenfield apps.
+2. **Keep every stage's context minimal.** Dispatch Stages 2–4 to fresh, narrow subagents carrying only the spec + scoped files—never the whole conversation transcript. See `references/profiles.md` for `google_ai_pro` (`Gemini 4 Neon Medium` / `Hydrogen` / user-confirmed escalation to `Neon High`), `deepseek_dsh`, and `local_ollama`.
 
-Goal: make the acceptance scenarios true, with unit tests, working **function by function** — not test-first ceremony.
+---
 
-Uncle Bob's point here: TDD (red-green-refactor as a design discipline) is for humans designing under uncertainty. An agent iterates differently: take one function or small slice of behavior, write its unit tests and implementation together, run them, fix, move to the next. The acceptance spec from Stage 1 is already the design contract.
+## Pipeline Overview
 
-1. Work from the Gherkin scenarios. Map each scenario to the module boundary it implies (the human owns architecture decisions; propose, don't silently decide, anything structural).
-2. Implement slice by slice; keep each unit test focused and fast. Run the suite constantly.
-3. Gate: `./gradlew test` / `npm test` / `go test ./...` — the project's unit-test command exits green, including a mapping of every acceptance scenario to at least one test.
+| Stage | Role | Machine Gate (`spec-gauntlet run --spec <file>`) |
+| :--- | :--- | :--- |
+| **1. Spec Writer** | Requirements -> Gherkin `.feature` (with optional `# @scope:`) + `.qa.md` | `--gate 1`: valid Gherkin, concrete values, `.qa.md` steps present, **human confirms intent** |
+| **2. Coder** | Implementation + unit tests, function by function inside `# @scope:` | `--gate 2`: `# @scope:` git lock clean, compiles/analyzes, unit tests green |
+| **3. Cleaner** | Format, strict lint, cyclomatic complexity <= 10 & CRAP < 30 | `--gate 3`: formatter + strict linter clean + built-in/native CRAP check passes |
+| **4. Hardener** | Mutation testing (>=80% kill) or >=90% coverage + branch-inversion audit | `--gate 4`: mutation suite green OR coverage >=90% + logged mutant sweep |
+| **5. QA** | Execute `.qa.md` E2E/Widget tests + real build validation | `--gate 5`: E2E/widget suite passes + production build succeeds + signed report |
 
-## Stage 3 — Cleaner
+---
 
-Goal: eliminate the debt the coder left behind, measured not guessed.
+## Stage Instructions
 
-1. Run the project's complexity/coverage tooling and compute CRAP where possible: `CRAP = cyclomatic_complexity² × (1 − coverage)³ + cyclomatic_complexity`. Tooling per platform is in `references/gates.md`.
-2. Refactor hotspots: extract functions, collapse branches, delete duplication — behavior locked by the now-green tests.
-3. Run a code-review pass over the new diff (lint, then read it as a reviewer): naming, module boundaries, dead code, error handling.
-4. Gate: no function in the changed code exceeds cyclomatic complexity ~10, lint is clean, and every review comment you raise is either fixed or explicitly waived by the user.
+### Stage 1 — Spec Writer (Human-Closed Gate)
+1. Draft `specs/<feature>.feature` (Gherkin `Given/When/Then` using concrete values—never "works correctly") and optional `# @scope:` headers to lock blast radius on existing/freelance repos.
+2. Draft `specs/<feature>.qa.md` with numbered `Step:` / `Expect:` observations.
+3. Run `spec-gauntlet run --spec specs/<feature>.feature --gate 1`, then explicitly ask the human to confirm the scenarios match intent.
 
-## Stage 4 — Hardener
+### Stage 2 — Coder (Fresh Worker Subagent)
+1. Dispatch a fresh worker (`Gemini 4 Hydrogen` in `google_ai_pro`, `DeepSeek Coder` in `deepseek_dsh`, or local `Gemma` in `local_ollama`) with ONLY `specs/<feature>.feature` and files in `# @scope:`.
+2. Implement slice by slice with unit tests alongside each slice.
+3. Gate: `spec-gauntlet run --spec specs/<feature>.feature --gate 2`.
 
-Goal: prove the test suite actually catches bugs, not just executes code.
+### Stage 3 — Cleaner
+1. Run mechanical auto-fixes first (`dart fix --apply && dart format lib test`, `ruff check --fix && ruff format`) before spending AI tokens.
+2. Run `spec-gauntlet run --spec specs/<feature>.feature --gate 3` to verify formatting, strict lint, cyclomatic complexity <= 10, and CRAP < 30 (`CRAP = complexity^2 * (1 - coverage)^3 + complexity`).
+3. Refactor any flagged function while keeping unit tests green.
 
-1. Run mutation testing on the changed code (flips operators, alters constants, inverts conditions; a good suite kills the mutants). Tooling per platform is in `references/gates.md`.
-2. For every surviving mutant: either add/strengthen the test that kills it, or justify why that behavior is untestable/not worth testing.
-3. Gate: mutation score ≥ ~80% on the changed code (or the best the platform's tooling supports), with survivors justified.
+### Stage 4 — Hardener
+1. Run `spec-gauntlet run --spec specs/<feature>.feature --gate 4`.
+2. If mutation tooling is installed (`mutation_test`, `mutmut`, `stryker`), kill surviving mutants until score >= 80%.
+3. If running in client-safe `coverage_plus_audit` mode, ensure >= 90% coverage AND perform a quick manual hardening sweep on the riskiest branches/boundaries (verify a test fails when each condition is inverted) and note results in your report.
 
-If no mutation tool exists for the platform, do a manual hardening sweep: for each branch and boundary condition in the diff, verify a test would fail if it were inverted — and write that test.
+### Stage 5 — QA
+1. Execute `specs/<feature>.qa.md` via Widget/E2E tests (or manual steps if UI automation is unavailable).
+2. Run full verification: `spec-gauntlet run --spec specs/<feature>.feature`.
+3. Any QA failure goes back to Stage 2 **with a failing scenario added to `specs/<feature>.feature` first**.
 
-## Stage 5 — QA
+### User-Controlled Escalation Rule
+If a worker fails the same gate `>= 2` times on the same error, **stop retrying**, show the exact CLI diagnostics to the user, and ask whether to escalate to the Tier 2 Reviewer (`Gemini 4 Neon High` / `DeepSeek Reasoner`) or accept manual guidance.
 
-Goal: verify the assembled system, end to end.
-
-1. Execute the QA script from Stage 1 against the real app (UI/instrumented tests, or driven manually with the user if no automation exists).
-2. Record each step's observed result against its expected result.
-3. Gate: every step passes on the assembled system. Any failure goes back to Stage 2 with a failing scenario added to the spec first.
-
-## Reporting
-
-When a stage's gate passes, say so in one line with the evidence (command + result). When reporting completion of the whole pipeline, summarize: what the spec froze, what the gates proved (tests green, complexity capped, mutation score, E2E pass), and what remains human judgment.
+---
 
 ## References
-
-- `references/gates.md` — concrete gate tooling per platform (JVM/Android, JS/TS, Go, Rust, Python), including CRAP computation and mutation-testing setup.
-- `references/templates.md` — Gherkin spec template, QA script template, and minimal per-stage dispatch prompts for ephemeral subagents.
+- `references/gates.md` — Platform gate matrix (Flutter/Dart, FastAPI/Python, JS/TS, JVM/Android, Go, Rust) and CRAP formula.
+- `references/templates.md` — Hybrid `.feature` (with `# @scope:`), `.qa.md`, onboarding prompt, and ephemeral stage dispatch prompts.
+- `references/profiles.md` — Multi-agent model routing (`google_ai_pro`, `deepseek_dsh`, `local_ollama`) and escalation policy.
